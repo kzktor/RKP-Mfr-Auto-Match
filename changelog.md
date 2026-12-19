@@ -1,26 +1,26 @@
-# v0.4.8
+# v0.4.9
 
 ### Changes
 
-- [`5ecd464`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/5ecd4641fe77a75a74fbfe10b681d999bf6454cd) Show kernel object options only for the matching kernel
-- [`084abb5`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/084abb5ef3f95ac76bfdd2a735ede8ab0890712c) Pick files with the module's own file picker
-- [`61920d0`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/61920d0ea80d8b818a0392d693f7bdb16f7d69f1) Choose the KMI or make the object from the boot image
-- [`b11aee8`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/b11aee8d3a6d46e91d48f4e8b9e082f3b002a56f) Move the boot state switch to Settings
-- [`08d7b8e`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/08d7b8e20f590f229476ddf86d4795bfedaf06be) Drop Duck from the Settings tab wording
-- [`2a832af`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/2a832af11b795c877bd7139b45ee361216787365) Open on the kernel patch card from the OMK addon
-- [`638a1d0`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/638a1d0a6873ab3d5640b7a334f45df0c478f8a1) Run slow WebUI jobs in the background
-- [`fac4967`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/fac4967724cc470114aa3a92619237f959ec269a) Grey out busy cards with a spinner during slow jobs
-- [`674ef02`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/674ef024e57cc2b972c1c14193fff93f891cc8a7) Add a fork builder for non-GKI kernel objects
-- [`fdc39e4`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/fdc39e4f53584de52d3e19b481486635105268b5) Add per-app boot-state toggles in the Apps list
-- [`0690b30`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/0690b304783afc042305f3494f232161800db1fe) Move the kernel patch controls to Settings
-- [`fc6349d`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/fc6349d54f8ce0e7ae62eae7cc07491218317fbd) Show the real and Duck-seen RKP boot state
-- [`f15cd0d`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/f15cd0d0b772d85f45a61e2abfdd28188e9a805f) Read Duck's tagged heap pointers in rkpvb
-- [`d61b1a5`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/d61b1a50c454dd0ef61056e91da0493e85cff4f2) Log each rkpvb hit and add the kernel patch to the log
-- [`6c1a4ad`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/6c1a4ade9aaf2fe4144825441207f432acad9916) Build the 5.10 kernel objects again
-- [`0d5c65e`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/0d5c65e298bf7d3e39502d2aeb7c55925abd4b5f) Fix Duck freeze on hot load and load at boot
-- [`b5eec68`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/b5eec68d2fc9d601c6bcd0d0b378fc3caca3b5de) Fix no-va: find the 64-bit zygote by pid, not comm
-- [`911279a`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/911279abd9d7cc32389f7fc09334502036d73700) Drop the Zygisk vb_state fallback
-- [`bb6772b`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/bb6772bd381f1dd054016b1cdb1eea07c4a3255a) CI: tolerate a stray kernel-header warning on older KMIs
-- [`6e15811`](https://github.com/Najip/RKP-Mfr-Auto-Match/commit/6e15811b0606f48140c69c71a699cc999cb4402f) Add WebUI control and docs for the Duck-only boot-state patch
+- [`defc004`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/defc00481bb24fed176d4b751a66e550de59df57) fix: enable boot-state controls without RKP map[3]
+- [`f160468`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/f16046836b48bbe5473eabae723cae37a633e7b6) Show on the module card whether LKM or Zygisk is in use
+- [`3f29094`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/3f29094871f9fcd88907ebc3ec75454fe9dfbf91) Load the shared paths even where the folder cannot be made
+- [`cfd6f94`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/cfd6f946003f9c19080058a8fba51578bbede075) Keep the module's files in one folder under /data/adb
+- [`d1e744c`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/d1e744cc0b4571414360e31674db62ab66e1b95d) Explain the stray files under /data/adb
+- [`964f527`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/964f52721b260d2b517f802c3482f544e110f573) Plan tidying the module's files under /data/adb
+- [`e5b0985`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/e5b09855168fbcdfe5a6baf7d7c285bacb178627) Reword the commit rule in the handoff
+- [`8c8c0c1`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/8c8c0c112e7e7ec6b2aa22af44a1475a15059c8f) Add a maintainer handoff and the README screenshot script
+- [`b167a51`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/b167a51167971866ec7ef11e21ec8d283664cd6f) Shorten canary versions and refresh README screenshots
+- [`4bc2d99`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/4bc2d99113a8ace2c9739e753f37acd6df84c758) Present the kernel object as the main method in the README
+- [`99bedb6`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/99bedb68e7149877078aec8a6f844ddf687ec313) Drop the hardcoded-nubia line from the README intro
+- [`0053edb`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/0053edbe35fe9e97514062883f8189c08a474249) Document the kernel object, LKM mode and new controls
+- [`5121ed2`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/5121ed21e6ac7b999de7a3c363964e737bbcfa03) Grey out Make & load while an object is loaded
+- [`b8e7a16`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/b8e7a163cc6747af43c1f91d19bc14adddddf910) Shorten kernel card text, drop Duck from Home
+- [`ce2e88f`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/ce2e88f8179e3f84bd5d2e0e7acb54e100d6f8d8) Credit upstream's author for Canary builds of a keystore module
+- [`6dbc5ab`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/6dbc5ab89846d7f3b874ad0acf65242eae727612) Install without Zygisk when the kernel object loads
+- [`43759da`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/43759da90285e872191b68e7c4bd52b078cc008f) Show LKM or Zygisk as the mode, and when Zygisk is not needed
+- [`5cdcb7a`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/5cdcb7aec46c8fb415f3330cc920a833869c6246) Hot load and unload from one button, reload on update
+- [`5b903f3`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/5b903f3c7a253e0bbd82bb00b1eee489c5ffa500) Keep the kernel manufacturer path in step and show the mode
+- [`12d325e`](https://github.com/kzktor/RKP-Mfr-Auto-Match/commit/12d325eb7603433ea80a25674e57b2c07c154bbf) Fix the NyaZygisk check failing on Android's grep
 
-...and 3 more commits. [See more](https://github.com/Najip/RKP-Mfr-Auto-Match/compare/v0.4.7...v0.4.8)
+...and 8 more commits. [See more](https://github.com/kzktor/RKP-Mfr-Auto-Match/compare/v0.4.8...v0.4.9)
