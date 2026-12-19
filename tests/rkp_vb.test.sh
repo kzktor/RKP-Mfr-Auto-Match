@@ -45,7 +45,7 @@ check "map[8] not text (tagged): ignored" "$(parse "$T/kb4.xml")" "RKP:Google"
 keybox "$T/kb5.xml" "A3 03 66 $GOOGLE 05 A1 61 61 01 08 66 79656C6C6F77"
 check "a nested map before map[8] is skipped" "$(parse "$T/kb5.xml")" "RKP:Google VB:yellow"
 keybox "$T/kb6.xml" "A1 08 66 $ORANGE"
-check "map[8] without map[3]: RKP, no manufacturer" "$(parse "$T/kb6.xml")" "RKP:"
+check "map[8] without map[3]: manufacturer empty, VB kept" "$(parse "$T/kb6.xml")" "RKP: VB:orange"
 
 # try_keybox: the chosen keybox's map[8] becomes RKP_VB, sanitised; the manufacturer is not touched by it
 st() { KB=""; KB_OWNER=""; MFR=""; RKP_VB=""; IS_RKP=0; CHOSEN=0; RKP_MFRS=""; WARNINGS=""; SEEN_FILE="$T/seen"; : > "$SEEN_FILE"; }
@@ -61,5 +61,8 @@ check "upper case is folded" "$RKP_VB" "orange"
 keybox "$T/kb8.xml" "A2 03 66 $GOOGLE 08 66 6F7240616E67"
 st; try_keybox "$T/kb8.xml" oh_my_keymint
 check "anything but letters is dropped, the manufacturer stays" "$MFR/$RKP_VB" "Google/"
+st; try_keybox "$T/kb6.xml" oh_my_keymint
+check "map[8] without map[3]: fallback keybox keeps VB" "$MFR/$RKP_VB" "/orange"
+check "map[8] without map[3]: fallback keybox is selected" "$KB" "$T/kb6.xml"
 
 exit $fail

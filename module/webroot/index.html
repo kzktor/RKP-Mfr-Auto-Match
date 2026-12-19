@@ -3056,7 +3056,7 @@
       document.getElementById("ksModuleVal").textContent = ksModule || t("common.none");
       // map[8]: the Verified Boot state the keybox's RKP certificate was provisioned with, signed by Google's RKP
       // server. Duck Detector warns about anything but green; a signed value cannot be changed on the phone (RKP-07).
-      vbReal = isRkp && rkpMfr ? String(data.RKP_VB || "").toLowerCase() || "none" : "";
+      vbReal = isRkp ? String(data.RKP_VB || "").toLowerCase() || "none" : "";
       vbKnown = true;
       renderVb();
       renderVbSetting();

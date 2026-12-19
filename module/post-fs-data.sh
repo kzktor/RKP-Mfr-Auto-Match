@@ -561,8 +561,9 @@ parse_keybox() {
           if (int(ib / 32) != 5) continue
           pairs = read_uint(ib % 32)
           if (pairs < 0) continue
-          # map[3] is the manufacturer; map[8] (optional) the Verified Boot state KeyMint reported when this key was
-          # provisioned, as signed by the RKP server ("green", "yellow", "orange", "red"). Both are read in one pass.
+          # map[3] is the manufacturer (optional); map[8] the Verified Boot state KeyMint reported when this key was
+          # provisioned, as signed by the RKP server ("green", "yellow", "orange", "red"). Either one is enough for
+          # this certificate to report the RKP extension, and both are read in one pass.
           mfr = ""; vb = ""
           for (p = 0; p < pairs; p++) {
             if (pos > total) break
@@ -594,7 +595,7 @@ parse_keybox() {
               if (!skip_cbor()) break
             }
           }
-          if (mfr != "") {
+          if (mfr != "" || vb != "") {
             print "RKP:" mfr
             if (vb != "") print "VB:" vb
             exit 0
@@ -929,7 +930,7 @@ try_keybox() {
   out=$(parse_keybox "$f")
   case "$out" in
     RKP:*)
-      # first line RKP:<map[3]>, then VB:<map[8]> when the certificate has one
+      # first line RKP:<map[3]> (empty when absent), then VB:<map[8]> when the certificate has one
       m=$(printf '%s\n' "$out" | sed -n '1s/^RKP://p' | tr -d '\r\n\t' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
       vb=$(printf '%s\n' "$out" | sed -n 's/^VB://p' | head -n 1 | tr -d '\r\n\t' | tr 'A-Z' 'a-z')
       case "$vb" in ''|*[!a-z]*) vb="" ;; esac
@@ -940,12 +941,12 @@ try_keybox() {
         m=""
       fi
       [ -n "$m" ] && add_mfr_variant "$m" "$f"
-      [ -n "$m" ] && [ -n "$vb" ] && dlog "keybox: RKP map[8] vb_state=$vb from $f"
+      [ -n "$vb" ] && dlog "keybox: RKP map[8] vb_state=$vb from $f"
       if [ "$choose" = "1" ] && [ "$CHOSEN" = "0" ]; then
         if [ -n "$m" ]; then
           KB="$f"; KB_OWNER="$owner"; MFR="$m"; IS_RKP=1; CHOSEN=1; RKP_VB="$vb"
         elif [ -z "$KB" ]; then
-          KB="$f"; KB_OWNER="$owner"; IS_RKP=1
+          KB="$f"; KB_OWNER="$owner"; IS_RKP=1; RKP_VB="$vb"
         fi
       fi
       ;;
