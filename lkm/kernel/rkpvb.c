@@ -496,15 +496,32 @@ struct asn1_string_peek { int length; int type; unsigned long data; };
 
 #define PATCH_MAX 512   // the provisioning map is ~20-200 bytes
 
+// A write that could not be completed atomically (the data or ASN1_STRING page
+// needed a fault, e.g. a COW page) is retried from task_work on the same task,
+// after this exception returns to user mode and before the breakpointed
+// instruction runs again. That context can sleep, so copy_to_user may fault the
+// page in normally. The bytes are copied here because the handler cannot sleep.
+struct vb_patch_work {
+	struct callback_head cb;
+	unsigned long obj;
+	unsigned long data;
+	int newlen;
+	int oldlen;
+	unsigned char buf[PATCH_MAX];
+};
+static bool queue_vb_patch(unsigned long obj, unsigned long data,
+			   const unsigned char *buf, int newlen, int oldlen);
+
 // What one hit did, for the debug=1 log line (one per hit, rate-limited).
 enum hit_result {
 	HIT_UNTRACKED, HIT_NOT_TARGET, HIT_BAD_PTR, HIT_SIZE, HIT_READ_FAIL,
-	HIT_NO_EDIT, HIT_GREEN, HIT_KEY8_HIDDEN, HIT_WRITE_FAIL,
+	HIT_NO_EDIT, HIT_GREEN, HIT_KEY8_HIDDEN, HIT_WRITE_FAIL, HIT_DEFERRED,
 };
 static const char * const hit_name[] = {
 	"untracked process", "argv[0] is not the app", "cannot read the ASN1_STRING",
 	"value size out of range", "cannot read the value", "no vb_state edit",
 	"vb_state -> green", "vb_state key 8 -> 9", "cannot write the value",
+	"write deferred to task_work",
 };
 struct hit_info {
 	enum hit_result result;
@@ -561,13 +578,19 @@ static void rkpvb_patch_hit(struct pt_regs *regs, struct hit_info *hi)
 		return;
 
 	hi->result = HIT_WRITE_FAIL;
-	if (poke_user(st.data, kbuf, newlen))
+	if (poke_user(st.data, kbuf, newlen)) {
+		if (queue_vb_patch(obj, st.data, kbuf, newlen, st.length))
+			hi->result = HIT_DEFERRED;
 		return;
+	}
 	hi->result = newlen != st.length ? HIT_GREEN : HIT_KEY8_HIDDEN;
 	if (newlen != st.length) {               // tell conscrypt the new size
 		int nl = newlen;
-		if (poke_user(obj, &nl, sizeof(nl)))
+		if (poke_user(obj, &nl, sizeof(nl))) {
 			hi->result = HIT_WRITE_FAIL;
+			if (queue_vb_patch(obj, st.data, kbuf, newlen, st.length))
+				hi->result = HIT_DEFERRED;
+		}
 	}
 }
 
@@ -718,6 +741,62 @@ static void queue_arm(struct task_struct *task)
 		atomic_dec(&pending_tw);
 		kfree(tw);
 	}
+}
+
+// The non-atomic retry of a patch_vb write. __copy_to_user() is deliberate:
+// unlike copy_to_user() it does not access_ok() the tagged pointer, and unlike
+// the inatomic variant it may fault. task_work runs on the task itself before
+// it returns to user mode, so the ASN1_STRING is still the one the hit saw.
+static void vb_patch_tw(struct callback_head *head)
+{
+	struct vb_patch_work *w = container_of(head, struct vb_patch_work, cb);
+	bool ok = false;
+
+	if (!(current->flags & PF_EXITING) && w->data && w->newlen > 0 &&
+	    w->newlen <= PATCH_MAX && user_range_ok(w->data, w->newlen) &&
+	    !__copy_to_user((void __user *)w->data, w->buf, w->newlen)) {
+		if (w->newlen == w->oldlen) {
+			ok = true;
+		} else if (user_range_ok(w->obj, sizeof(int))) {
+			int nl = w->newlen;
+			if (!__copy_to_user((void __user *)w->obj, &nl, sizeof(nl)))
+				ok = true;
+		}
+	}
+	if (ok) {
+		atomic_inc(&patched_count);
+		dlog("deferred vb_state write done (was %d bytes -> %d)\n",
+		     w->oldlen, w->newlen);
+	} else {
+		dlog("deferred vb_state write failed\n");
+	}
+	kfree(w);
+	atomic_dec(&pending_tw);
+}
+
+static bool queue_vb_patch(unsigned long obj, unsigned long data,
+			   const unsigned char *buf, int newlen, int oldlen)
+{
+	struct vb_patch_work *w;
+
+	if (READ_ONCE(shutting_down) || newlen <= 0 || newlen > PATCH_MAX)
+		return false;
+	w = kzalloc(sizeof(*w), GFP_ATOMIC);
+	if (!w)
+		return false;
+	w->obj = obj;
+	w->data = data;
+	w->newlen = newlen;
+	w->oldlen = oldlen;
+	memcpy(w->buf, buf, newlen);
+	init_task_work(&w->cb, vb_patch_tw);
+	atomic_inc(&pending_tw);
+	if (task_work_add(current, &w->cb, RKPVB_TWA)) {
+		atomic_dec(&pending_tw);
+		kfree(w);
+		return false;
+	}
+	return true;
 }
 
 // ---- the manufacturer an app reads through Build (rkpvb_mfr.h) -------------
