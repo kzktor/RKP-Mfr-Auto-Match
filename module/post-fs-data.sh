@@ -390,6 +390,9 @@ scan_conflicts() {
       [ -d "$d" ] || continue
       id="${d##*/}"
       [ "$id" = "rkp_mfr_auto" ] && continue
+      # Ommega is a supported provider: its boot identity alignment is already
+      # followed through config.toml [device], so it is not a conflict.
+      [ "$id" = "ommega" ] && continue
       [ -f "$d/disable" ] && continue
       [ -f "$d/remove" ] && continue
       for f in "$d"/system.prop "$d"/*.sh "$d"/common/*.sh "$d"/common/system.prop; do
