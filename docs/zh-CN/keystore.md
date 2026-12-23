@@ -19,6 +19,7 @@
 
 - **已启用的模块优先于仅存在于磁盘上的路径。** 残留的 Oh My Keymint 密钥库不会再覆盖已启用的 TrickyStore / TEESimulator，此前这会导致应用错误的厂商。
 - **优先级最高的已启用模块具有决定权**（TEESimulator → TrickyStore 系列 → Ommega / Oh My Keymint）。按其密钥库顺序检查，第一个包含 `map[3]` 的 RKP 密钥库生效。
+- **Ommega 远端模式**：当 Ommega 的扁平配置中 `remote: true` 时，认证由 B 端 TEE 签发；模块跟随 Ommega 提供给应用的生效启动状态属性（`ro.boot.verifiedbootstate`），而不是本地 `keybox_tee.xml` 的 `map[8]`。Ommega 本地模式仍读取本地密钥库值。
 - **支持多密钥库配置。** 会解析 TEESimulator 的 profile，以及 TrickyStore / TEESimulator-RS 的 `[file.xml]` 标题，因此备用密钥库也能被发现。
 - **冲突会被报告。** 若同时启用多个密钥库模块，或正在使用的密钥库声明了不同的厂商，WebUI 会显示兼容性提示，而不是静默选择其中一个。
 - **不会使用已禁用的模块。** 如果唯一的密钥库模块处于禁用状态，模块会等待，而不是用过期数据伪装。

@@ -69,6 +69,13 @@ mkdir -p "$T/data/misc/keystore/ommega"
 printf '[device]\r\nmanufacturer = "OnePlus" # inline\r\n' > "$T/data/misc/keystore/ommega/config.toml"
 check "ommega config CRLF + quotes" "$(ommega_attest_manufacturer)" "OnePlus"
 rm -f "$T/data/misc/keystore/ommega/config.toml"
+printf 'remote: true\n' > "$T/data/misc/keystore/ommega/config"
+if ommega_remote_mode; then _omode=yes; else _omode=no; fi
+check "ommega remote: true" "$_omode" "yes"
+printf 'remote: false\n' > "$T/data/misc/keystore/ommega/config"
+if ommega_remote_mode; then _omode=yes; else _omode=no; fi
+check "ommega remote: false" "$_omode" "no"
+rm -f "$T/data/misc/keystore/ommega/config"
 
 # 4. valid_mfr rejects unsafe values from config.toml
 valid_mfr "Xiaomi" && echo "ok   valid_mfr accepts Xiaomi" || { echo "FAIL valid_mfr Xiaomi"; fail=1; }

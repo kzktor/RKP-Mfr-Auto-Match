@@ -728,6 +728,32 @@ ommega_attest_manufacturer() {
   return 1
 }
 
+# Ommega's flat A-side config decides whether attestation is minted locally or
+# by the remote B-side TEE. Remote mode's effective boot state is the value
+# Ommega presents to apps, not the local keybox's map[8].
+ommega_remote_mode() {
+  for p in /data/misc/keystore/ommega/config /data/adb/ommega/ommegadata/config; do
+    [ -f "$p" ] || continue
+    awk '
+      {
+        sub(/\r$/, "")
+        sub(/^[ \t]*/, "")
+        if ($0 ~ /^remote[ \t]*[:=]/) {
+          v = $0
+          sub(/^remote[ \t]*[:=][ \t]*/, "", v)
+          sub(/[ \t]*#.*$/, "", v)
+          sub(/[ \t]+$/, "", v)
+          v = tolower(v)
+          if (v == "true" || v == "1" || v == "on" || v == "yes") exit 0
+          exit 1
+        }
+      }
+    ' "$p" 2>/dev/null
+    return $?
+  done
+  return 1
+}
+
 # Variant of the shared tricky_store id (TrickyStore, OSS, TEESimulator-RS).
 ks_tricky_variant() {
   d="$1"
@@ -1139,6 +1165,22 @@ if [ -n "$MFR" ]; then
   esac
 fi
 [ -n "$ATTEST_MFR" ] || ATTEST_MFR="$MFR"
+
+if [ -n "$KB" ]; then
+  case "$KB_OWNER" in
+    "Ommega"*|"OMMega"*)
+      if ommega_remote_mode; then
+        _ommega_vb=$(getprop ro.boot.verifiedbootstate 2>/dev/null | tr 'A-Z' 'a-z' | tr -d '\r\n')
+        case "$_ommega_vb" in
+          green|yellow|orange|red)
+            RKP_VB="$_ommega_vb"
+            dlog "ommega: remote mode uses effective boot state=$RKP_VB instead of local keybox map[8]"
+            ;;
+        esac
+      fi
+      ;;
+  esac
+fi
 
 detect_apps() {
   PKGS=$(pm list packages 2>/dev/null | sed 's/^package://')

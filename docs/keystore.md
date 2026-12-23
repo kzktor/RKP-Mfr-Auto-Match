@@ -19,6 +19,7 @@ How the active keybox is chosen:
 
 - **Enabled modules win over paths that only exist.** A leftover Oh My Keymint keybox no longer overrides an enabled TrickyStore / TEESimulator install, which used to apply the wrong manufacturer.
 - **The highest-priority enabled module is authoritative** (TEESimulator, then the TrickyStore family, then Ommega / Oh My Keymint). Its keyboxes are checked in order and the first RKP keybox with `map[3]` is applied.
+- **Ommega remote mode**: with `remote: true` in Ommega's flat config, attestation is minted on the B-side TEE. The module follows Ommega's effective boot-state property (`ro.boot.verifiedbootstate`) instead of the local `keybox_tee.xml` `map[8]`; Ommega local mode still uses the local keybox value.
 - **Multi-keybox setups are understood.** TEESimulator profiles and TrickyStore / TEESimulator-RS `[file.xml]` headers are all parsed, so an alternate keybox is still found.
 - **Conflicts are reported.** If more than one keystore module is enabled, or the keyboxes in use declare different manufacturers, the WebUI shows a compatibility warning instead of silently picking one.
 - **Disabled modules are not used.** If the only keystore module is disabled, the module waits instead of spoofing from stale data.
