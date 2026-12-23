@@ -1076,6 +1076,25 @@ fi
 [ "$KS_ENABLED_COUNT" -gt 1 ] && warn multi_module
 [ -n "$KS_ENTRIES" ] && [ "$KS_ENABLED_COUNT" -eq 0 ] && warn module_disabled
 
+# Ommega's locally issued RKP keybox has no map[3] manufacturer. When Ommega is
+# the active provider, follow its [device] identity instead.
+if [ -z "$MFR" ] && [ -n "$KB" ] && [ "$IS_RKP" = "1" ]; then
+  case "$KB_OWNER" in
+    "Ommega"*|"OMMega"*)
+      OMMEGA_CONFIG_MFR=$(ommega_attest_manufacturer)
+      if [ -n "$OMMEGA_CONFIG_MFR" ]; then
+        if valid_mfr "$OMMEGA_CONFIG_MFR"; then
+          MFR="$OMMEGA_CONFIG_MFR"
+          add_mfr_variant "$MFR" "ommega config.toml"
+          dlog "ommega: keybox has no map[3], using manufacturer=$MFR from config.toml"
+        else
+          dlog "ommega: rejected unsafe manufacturer in config.toml"
+        fi
+      fi
+      ;;
+  esac
+fi
+
 case "$RKP_MFRS" in
   *";"*) warn mfr_conflict ;;
 esac
