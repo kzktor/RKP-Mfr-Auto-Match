@@ -1,6 +1,6 @@
 # Roadmap details
 
-Short notes on what's planned, easiest first. Nothing here is promised, it depends on what detectors do and what I can test on my own phone (tested with Oh My Keymint, the ITxiao6666 fork of it and TEESimulator; TrickyStore, TrickyStore OSS and TEESimulator-RS are detected and their keyboxes are read, and other engines may work too. If an engine does not work, please report it).
+Short notes on what's planned, easiest first. Nothing here is promised, it depends on what detectors do and what I can test on my own phone (tested with Oh My Keymint, the ITxiao6666 fork of it and TEESimulator; Ommega, TrickyStore, TrickyStore OSS and TEESimulator-RS are detected and their keyboxes are read, and other engines may work too. If an engine does not work, please report it).
 
 ## Why
 
@@ -8,7 +8,7 @@ Detection of a global `ro.product.manufacturer` change is easy if a detector com
 
 ## 0. Multi keystore provider support (done)
 
-The module now finds the keystore module that is actually enabled (Oh My Keymint, TrickyStore, TrickyStore OSS, TEESimulator, TEESimulator-RS), follows its real keybox (including TEESimulator profiles and `[file.xml]` headers in `target.txt`), and warns about multiple enabled modules or keyboxes that disagree about the manufacturer. Next step would be per-provider quirks, for example reading TEESimulator's profile identity instead of only `map[3]`.
+The module now finds the keystore module that is actually enabled (Oh My Keymint, Ommega, TrickyStore, TrickyStore OSS, TEESimulator, TEESimulator-RS), follows its real keybox (including Ommega TEE / StrongBox keyboxes, TEESimulator profiles and `[file.xml]` headers in `target.txt`), and warns about multiple enabled modules or keyboxes that disagree about the manufacturer. Next step would be per-provider quirks, for example reading TEESimulator's profile identity instead of only `map[3]`.
 
 ## 1. Report issue button (done)
 

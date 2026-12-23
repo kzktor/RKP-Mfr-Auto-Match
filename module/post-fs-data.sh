@@ -40,7 +40,7 @@ PER_APP_FILE="$RKP_STATE/per_app"
 # other process keep the phone's own value. See kOverrideProp in zygisk/jni/main.cpp and issue #21.
 OVERRIDE_PROP="ro.appcompat_override.ro.product.manufacturer"
 # The same for ro.product.manufacturer_for_attestation, on any phone where that prop is not the keybox's
-# manufacturer (with Oh My Keymint it follows OMK's own identity, see ATTEST_MFR).
+# manufacturer (with Oh My Keymint / Ommega it follows that provider's own identity, see ATTEST_MFR).
 OVERRIDE_ATTEST_PROP="ro.appcompat_override.ro.product.manufacturer_for_attestation"
 OVERRIDE_MIN_SDK=37
 # Camera safety net (camera_crash_check): GLOBAL_STAMP is touched each time ro.product.manufacturer is changed for the
@@ -628,6 +628,7 @@ parse_keybox() {
 #
 # Supported providers and where they keep the active keybox:
 #   Oh My Keymint    id=oh_my_keymint  /data/misc/keystore/omk/keybox.xml
+#   Ommega           id=ommega         /data/misc/keystore/ommega/keybox_tee.xml (+ keybox_strongbox.xml)
 #   TrickyStore      id=tricky_store   /data/adb/tricky_store/keybox.xml
 #   TrickyStore OSS  id=tricky_store   /data/adb/tricky_store/keybox.xml (+ [file.xml] in target.txt)
 #   TEESimulator-RS  id=tricky_store   /data/adb/tricky_store/keybox.xml (+ [file.xml] in target.txt)
@@ -678,18 +679,13 @@ valid_mfr() {
   return 0
 }
 
-# Manufacturer that Oh My Keymint expects for attestation IDs. OMK validates the
-# IDs requested by keystore2 (taken from ro.product.*_for_attestation) against
-# config.toml [device], so this value must follow OMK instead of the keybox.
-omk_attest_manufacturer() {
-  cfg=""
-  for p in /data/misc/keystore/omk/config.toml /data/adb/omk/config.toml; do
-    if [ -f "$p" ]; then
-      cfg="$p"
-      break
-    fi
-  done
-  [ -n "$cfg" ] || return 1
+# Manufacturer that a KeyMint provider expects for attestation IDs. Providers
+# validate the IDs requested by keystore2 (taken from
+# ro.product.*_for_attestation) against config.toml [device], so this value
+# must follow the provider's configuration instead of the keybox.
+toml_device_manufacturer() {
+  cfg="$1"
+  [ -f "$cfg" ] || return 1
   awk '
     { sub(/\r$/, "") }
     /^[ \t]*\[[ \t]*device[ \t]*\][ \t]*(#.*)?$/ { d = 1; next }
@@ -710,6 +706,26 @@ omk_attest_manufacturer() {
       exit
     }
   ' "$cfg" 2>/dev/null
+}
+
+omk_attest_manufacturer() {
+  for p in /data/misc/keystore/omk/config.toml /data/adb/omk/config.toml; do
+    if [ -f "$p" ]; then
+      toml_device_manufacturer "$p"
+      return
+    fi
+  done
+  return 1
+}
+
+ommega_attest_manufacturer() {
+  for p in /data/misc/keystore/ommega/config.toml /data/adb/ommega/config.toml; do
+    if [ -f "$p" ]; then
+      toml_device_manufacturer "$p"
+      return
+    fi
+  done
+  return 1
 }
 
 # Variant of the shared tricky_store id (TrickyStore, OSS, TEESimulator-RS).
@@ -755,6 +771,7 @@ ks_labelv() {
   case "$_kid" in
     rkp_mfr_auto|omk_control) KS_LABEL=""; return ;;
     oh_my_keymint) KS_LABEL="OhMyKeymint"; return ;;
+    ommega) KS_LABEL="Ommega"; return ;;
     teesim) KS_LABEL="TEESimulator"; return ;;
     tricky_store) KS_LABEL=$(ks_tricky_variant "$_kd" "$KS_NM"); return ;;
   esac
@@ -774,6 +791,7 @@ ks_labelv() {
     *TEESimulator*|*TEESim*) KS_LABEL="TEESimulator"; return ;;
     *Tricky*Store*|*TrickyStore*) KS_LABEL="TrickyStore"; return ;;
     *Oh*Keymint*|*OhMyKeymint*) KS_LABEL="OhMyKeymint"; return ;;
+    *Ommega*|*OMMega*) KS_LABEL="Ommega"; return ;;
   esac
   KS_LABEL=""
 }
@@ -822,6 +840,7 @@ ks_display_name() {
     is_up=0
     case "$fam:$ol" in
       OhMyKeymint:qwq233|OhMyKeymint:clef-j|OhMyKeymint:jamesclef|OhMyKeymint:ohmykeymint) is_up=1 ;;
+      Ommega:jiyin004|Ommega:jiyin004-jpg) is_up=1 ;;
       TrickyStore:5ec1cff|TrickyStore:avmm) is_up=1 ;;
       TrickyStoreOSS:beakthoven|TrickyStoreOSS:trickystoreoss|TrickyStoreOSS:5ec1cff) is_up=1 ;;
       TEESimulator:jingmatrix) is_up=1 ;;
@@ -837,6 +856,7 @@ ks_display_name() {
     is_up=0
     case "$fam:$al" in
       OhMyKeymint:"james clef"|OhMyKeymint:jamesclef|OhMyKeymint:clef-j|OhMyKeymint:qwq233) is_up=1 ;;
+      Ommega:jiyin004|Ommega:jiyin004-jpg) is_up=1 ;;
       TrickyStore:5ec1cff|TrickyStore:avmm) is_up=1 ;;
       TrickyStoreOSS:beakthoven|TrickyStoreOSS:5ec1cff|TrickyStoreOSS:"beakthoven & 5ec1cff") is_up=1 ;;
       TEESimulator:jingmatrix) is_up=1 ;;
@@ -876,7 +896,7 @@ scan_ks_dirs() {
       if [ -f "$d/disable" ] || [ -f "$d/remove" ]; then en=0; fi
       case "$label" in
         TEESimulator|TEESimulatorRS|TrickyStore|TrickyStoreOSS) w=5 ;;
-        OhMyKeymint) w=4 ;;
+        OhMyKeymint|Ommega) w=4 ;;
         *) w=3 ;;
       esac
       # entry layout: weight|family|enabled|module_dir
@@ -1007,6 +1027,12 @@ EOF
       try_keybox "/data/misc/keystore/omk/keybox_strongbox.xml" "$owner_disp" "$choose"
       try_keybox "/data/adb/omk/keybox_strongbox.xml" "$owner_disp" "$choose"
       ;;
+    Ommega)
+      try_keybox "/data/misc/keystore/ommega/keybox_tee.xml" "$owner_disp" "$choose"
+      try_keybox "/data/misc/keystore/ommega/keybox_strongbox.xml" "$owner_disp" "$choose"
+      try_keybox "/data/adb/ommega/keybox_tee.xml" "$owner_disp" "$choose"
+      try_keybox "/data/adb/ommega/keybox_strongbox.xml" "$owner_disp" "$choose"
+      ;;
   esac
 }
 
@@ -1040,7 +1066,9 @@ if [ -z "$KS_ENTRIES" ]; then
   warn unknown_setup
   for f in /data/adb/teesim/keybox.xml /data/adb/tricky_store/keybox.xml \
            /data/adb/TEESimulator/keybox.xml /data/adb/omk/keybox.xml \
-           /data/misc/keystore/omk/keybox.xml; do
+           /data/misc/keystore/omk/keybox.xml \
+           /data/misc/keystore/ommega/keybox_tee.xml \
+           /data/misc/keystore/ommega/keybox_strongbox.xml; do
     try_keybox "$f" "Unknown"
   done
 fi
@@ -1059,10 +1087,11 @@ if [ -n "$TEESIM_MFR_OVERRIDE" ] && [ -n "$MFR" ]; then
   esac
 fi
 
-# The keybox manufacturer drives the global prop, but Oh My Keymint validates
-# attestation IDs against its own config.toml. Sending the keybox manufacturer
-# there makes keygen fail with CANNOT_ATTEST_IDS and breaks Play Integrity, so
-# the attestation ID property follows OMK's configured identity instead.
+# The keybox manufacturer drives the global prop, but Oh My Keymint and Ommega
+# validate attestation IDs against their own config.toml. Sending the keybox
+# manufacturer there makes keygen fail with CANNOT_ATTEST_IDS and breaks Play
+# Integrity, so the attestation ID property follows the active provider's
+# configured identity instead.
 ATTEST_MFR="$MFR"
 if [ -n "$MFR" ]; then
   case "$KB_OWNER" in
@@ -1074,6 +1103,17 @@ if [ -n "$MFR" ]; then
           dlog "omk: attestation ID manufacturer=$OMK_ATTEST_MFR from config.toml (keybox map[3]=$MFR)"
         else
           dlog "omk: rejected unsafe manufacturer in config.toml"
+        fi
+      fi
+      ;;
+    "Ommega"*|"OMMega"*)
+      OMMEGA_ATTEST_MFR=$(ommega_attest_manufacturer)
+      if [ -n "$OMMEGA_ATTEST_MFR" ]; then
+        if valid_mfr "$OMMEGA_ATTEST_MFR"; then
+          ATTEST_MFR="$OMMEGA_ATTEST_MFR"
+          dlog "ommega: attestation ID manufacturer=$OMMEGA_ATTEST_MFR from config.toml (keybox map[3]=$MFR)"
+        else
+          dlog "ommega: rejected unsafe manufacturer in config.toml"
         fi
       fi
       ;;
@@ -1710,7 +1750,7 @@ if [ "$1" = "--save-log" ]; then
     echo "app_process: $(ls -l /system/bin/app_process 2>/dev/null | sed 's/.* -> //'), dl.jar: $(ls -l "$DL_JAR" 2>/dev/null | awk '{print $5" bytes"}')"
     echo ""
     echo "=== Processes (zygisk, keystore) ==="
-    ps -A -o PID,PPID,USER,NAME 2>/dev/null | grep -iE 'zygisk|zn-daemon|keystore|keymint|omk|teesim|tricky' | grep -v grep
+    ps -A -o PID,PPID,USER,NAME 2>/dev/null | grep -iE 'zygisk|zn-daemon|keystore|keymint|omk|ommega|teesim|tricky' | grep -v grep
     echo ""
     echo "=== Module folder ==="
     ls -la "$MODDIR" "$MODDIR/zygisk" 2>/dev/null
@@ -1735,7 +1775,7 @@ if [ "$1" = "--save-log" ]; then
     echo ""
     echo "=== logcat since boot, filtered (this module, Zygisk, keystore, root manager), last 400 lines ==="
     if [ -n "$RKP_TEST_LOGCAT" ]; then cat "$RKP_TEST_LOGCAT"; else logcat -d -b main,system,crash -v threadtime 2>/dev/null; fi \
-      | grep -iE 'rkp|mfr_auto|zygisk|keystore|keymint|attest|ksud|kernelsu|apatch|magisk|teesim|trickystore|omk' | tail -n 400
+      | grep -iE 'rkp|mfr_auto|zygisk|keystore|keymint|attest|ksud|kernelsu|apatch|magisk|teesim|trickystore|omk|ommega' | tail -n 400
     echo ""
     echo "=== end ==="
   } > "$SL_FILE" 2>/dev/null

@@ -92,7 +92,7 @@
 - [x] 调试日志和预填的问题反馈按钮（开发者日志工具已隐藏）
 - [x] 热安装以及 KernelSU / Next 更新支持
 - [x] WebUI 内置更新器，含正式版 / 预发布 / Canary 通道（CI 滚动 Canary 构建）
-- [x] Oh My Keymint / TrickyStore / TrickyStore OSS / TEESimulator / TEESimulator-RS 检测与密钥库发现
+- [x] Oh My Keymint / Ommega / TrickyStore / TrickyStore OSS / TEESimulator / TEESimulator-RS 检测与密钥库发现
 - [x] 跟随系统语言的英文 + 简体中文 WebUI
 - [x] 带预填字段的问题报告按钮
 - [x] WebUI 属性健康检查
@@ -108,4 +108,5 @@
 - [dlagia](https://github.com/dlagia)：最初的想法与 RKP 厂商修复脚本（[`archive/fix-rkp.sh`](archive/fix-rkp.sh)），本模块由此发展而来。
 - [qwq233/OhMyKeymint](https://github.com/qwq233/OhMyKeymint)：原版 Oh My Keymint，首选的密钥库模块。
 - [ITxiao6666/OhMyKeymint](https://github.com/ITxiao6666/OhMyKeymint)：它的分支版本，最初测试所用的环境，仍受支持。
+- [jiyin004-jpg/ommega](https://github.com/jiyin004-jpg/ommega)：Ommega 远程 TEE 提供者，会自动发现它的 TEE / StrongBox 密钥库。
 - [5ec1cff/TrickyStore](https://github.com/5ec1cff/TrickyStore)、[beakthoven/TrickyStoreOSS](https://github.com/beakthoven/TrickyStoreOSS)、[JingMatrix/TEESimulator](https://github.com/JingMatrix/TEESimulator)、[Enginex0/TEESimulator-RS](https://github.com/Enginex0/TEESimulator-RS)：受支持的密钥库提供者。

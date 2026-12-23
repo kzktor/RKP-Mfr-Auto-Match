@@ -64,6 +64,12 @@ rm -f "$T/data/misc/keystore/omk/config.toml"
 printf '[device]\r\nmanufacturer = "Samsung"\r\n' > "$T/data/adb/omk/config.toml"
 check "omk config /data/adb fallback" "$(omk_attest_manufacturer)" "Samsung"
 
+# 3b. Ommega config.toml [device] manufacturer
+mkdir -p "$T/data/misc/keystore/ommega"
+printf '[device]\r\nmanufacturer = "OnePlus" # inline\r\n' > "$T/data/misc/keystore/ommega/config.toml"
+check "ommega config CRLF + quotes" "$(ommega_attest_manufacturer)" "OnePlus"
+rm -f "$T/data/misc/keystore/ommega/config.toml"
+
 # 4. valid_mfr rejects unsafe values from config.toml
 valid_mfr "Xiaomi" && echo "ok   valid_mfr accepts Xiaomi" || { echo "FAIL valid_mfr Xiaomi"; fail=1; }
 if valid_mfr 'Bad;Value'; then
@@ -103,6 +109,24 @@ printf 'RKP:Google\n' > "$T/data/misc/keystore/omk/keybox_strongbox.xml"
 discover_module_keyboxes OhMyKeymint "Oh My Keymint" 1
 check "omk non-RKP TEE falls back to SB" "$MFR" "Google"
 check "omk fallback path is SB" "$KB" "$T/data/misc/keystore/omk/keybox_strongbox.xml"
+
+# 7b. Ommega keybox discovery: TEE primary + StrongBox conflict tracking
+reset_state
+mkdir -p "$T/data/misc/keystore/ommega"
+printf 'RKP:Xiaomi\n' > "$T/data/misc/keystore/ommega/keybox_tee.xml"
+printf 'RKP:Redmi\n' > "$T/data/misc/keystore/ommega/keybox_strongbox.xml"
+discover_module_keyboxes Ommega "Ommega" 1
+check "ommega TEE primary MFR" "$MFR" "Xiaomi"
+check "ommega TEE primary path" "$KB" "$T/data/misc/keystore/ommega/keybox_tee.xml"
+check "ommega TEE+SB conflict variants" "$RKP_MFRS" "Xiaomi;Redmi"
+
+# 7c. Ommega non-RKP TEE + RKP StrongBox falls back to StrongBox
+reset_state
+printf 'NONE\n' > "$T/data/misc/keystore/ommega/keybox_tee.xml"
+printf 'RKP:Redmi\n' > "$T/data/misc/keystore/ommega/keybox_strongbox.xml"
+discover_module_keyboxes Ommega "Ommega" 1
+check "ommega non-RKP TEE falls back to SB" "$MFR" "Redmi"
+check "ommega fallback path is SB" "$KB" "$T/data/misc/keystore/ommega/keybox_strongbox.xml"
 
 # 8. Zygisk main.cpp keeps detector apps out of is_wl in both list modes and matches *_zygote
 if grep -q 'is_blacklist_mode() ? (!listed && !is_detector && !is_cam && !is_hardcoded_package(proc_name)) : (listed && !is_detector);' zygisk/jni/main.cpp; then
