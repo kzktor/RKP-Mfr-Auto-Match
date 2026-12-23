@@ -16,6 +16,7 @@ metamodule: false
 authors:
   - name: Najip
     url: https://github.com/Najip
+  - name: 酷安@散花神木
 compatibility:
   androidMinApi: 29
   architectures:
